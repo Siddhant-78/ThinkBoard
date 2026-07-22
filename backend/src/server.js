@@ -11,30 +11,28 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 const __dirname = path.resolve();
 
-
+// Serverless DB Connection Middleware
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
 
 //middleware
-if (process.env.NODE_ENV !== "production") {
-  app.use(
-    cors({
-      origin: "http://localhost:5173",
-    })
-  );
-}
+app.use(
+  cors({
+    origin: ["http://localhost:5173", process.env.FRONTEND_URL || "*"], // Allow local & production frontend
+  })
+);
 
 app.use(express.json());
 app.use('/api/notes', noteRoutes);
 
-if (process.env.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "../frontend/dist")));
+// Export the app for Vercel Serverless Functions
+export default app;
 
-  app.get("*", (req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
-  });
-}
-
-connectDB().then(() => {
+// Only listen locally, Vercel manages the server in production
+if (process.env.NODE_ENV !== "production") {
   app.listen(PORT, () => {
     console.log("Server started on PORT:", PORT);
   });
-});
+}
